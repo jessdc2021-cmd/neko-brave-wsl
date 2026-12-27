@@ -1,0 +1,6 @@
+FROM ghcr.io/m1k1o/neko/nvidia-brave:3.2.0
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends x11-xserver-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY xorg.conf /etc/neko/xorg.conf

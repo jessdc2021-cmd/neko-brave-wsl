@@ -1,9 +1,12 @@
 services:
   neko:
-    image: ghcr.io/m1k1o/neko/nvidia-brave:3.2.0
+    build:
+      context: .
+      dockerfile: Dockerfile.neko
+    image: neko-nvidia-brave:3.2.0-1080p60
     container_name: neko
     restart: unless-stopped
-    shm_size: "2gb"
+    shm_size: "4gb"
     gpus: all
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -134,6 +137,21 @@ services:
         rm -f /home/neko/.config/brave/Default/Bookmarks.bak
         chown neko:neko /home/neko/.config/brave/Default /home/neko/.config/brave/Default/Bookmarks
         sed -i 's/--use-angle=gl/--use-angle=vulkan/; s/--enable-features=UseSkiaRenderer,/--enable-features=UseSkiaRenderer,Vulkan,/' /etc/neko/supervisord/*.conf
+        if ! command -v xrandr >/dev/null 2>&1; then
+          (apt-get update && apt-get install -y x11-xserver-utils) || true
+        fi
+        (
+          attempt=0
+          while [ "$$attempt" -lt 60 ]; do
+            if DISPLAY=:99 xrandr --query >/dev/null 2>&1; then
+              if DISPLAY=:99 xrandr --output DUMMY0 --mode 1920x1080_60 >/dev/null 2>&1; then
+                exit 0
+              fi
+            fi
+            sleep 1
+            attempt=$$((attempt + 1))
+          done
+        ) &
         exec /opt/nvidia/nvidia_entrypoint.sh /usr/bin/supervisord -c /etc/neko/supervisord.conf
     ports:
       - "8080:8080"
@@ -141,16 +159,21 @@ services:
     volumes:
       - neko-brave-profile:/home/neko/.config/brave
       - /usr/lib/wsl:/usr/lib/wsl:ro
-      - ./brave-policies.json:/etc/brave/policies/managed/policies.json:ro
     environment:
       NVIDIA_VISIBLE_DEVICES: "all"
       NVIDIA_DRIVER_CAPABILITIES: "all"
       LIBVA_DRIVER_NAME: "nvidia"
       NEKO_DESKTOP_SCREEN: "1920x1080@60"
+      # Optional higher-resolution profile (keep commented unless all matching settings are changed):
+      # For 2560x1440@60, set NEKO_DESKTOP_SCREEN to "2560x1440@60", set capture caps to
+      # width=2560,height=1440, and use xrandr mode 2560x1440_60; add/uncomment this xorg.conf modeline:
+      # Modeline "2560x1440_60" 241.50 2560 2608 2640 2720 1440 1443 1448 1481 +HSync -VSync
+      # For 3840x2160@60 use 3840x2160@60, caps width=3840,height=2160, mode 3840x2160_60;
+      # matching xorg.conf CVT-RB v1 modeline: 533.25 3840 3888 3920 4000 2160 2163 2168 2222 +HSync -VSync.
+      # Update the startup xrandr --mode and bitrate for either alternative, too.
       NEKO_CAPTURE_VIDEO_CODEC: "h264"
       NEKO_CAPTURE_VIDEO_IDS: "main"
-      NEKO_CAPTURE_VIDEO_PIPELINES: >-
-        {"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,framerate=60/1 ! queue max-size-buffers=4 leaky=downstream ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc name=encoder preset=2 gop-size=60 spatial-aq=true temporal-aq=true bitrate=20000 vbv-buffer-size=2000 rate-control=vbr zero-reorder-delay=true b-frames=0 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}
+      NEKO_CAPTURE_VIDEO_PIPELINES: '{"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,width=1920,height=1080,framerate=60/1 ! queue max-size-buffers=8 leaky=downstream ! videoconvert ! video/x-raw,format=NV12 ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc preset=p5 bitrate=25000 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}'
       NEKO_CAPTURE_AUDIO_CODEC: "opus"
       NEKO_WEBRTC_EPR: "40000-40010"
       NEKO_WEBRTC_ICELITE: "true"
