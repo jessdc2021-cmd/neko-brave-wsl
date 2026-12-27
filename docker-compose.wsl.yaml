@@ -1,0 +1,46 @@
+services:
+  neko:
+    image: local/neko-brave-wsl:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.brave-wsl
+    restart: unless-stopped
+    shm_size: 2gb
+    ports:
+      - "8080:8080"
+      - "52000-52100:52000-52100/udp"
+    # /dev/dxg and /usr/lib/wsl/lib are exposed by WSL2. Run Compose from the
+    # WSL distro whose /usr/lib/wsl/lib contains these host-provided libraries.
+    devices:
+      - "/dev/dxg:/dev/dxg"
+    volumes:
+      - "${WSL_LIB_DIR:-/usr/lib/wsl/lib}:/usr/lib/wsl/lib:ro"
+      - "/dev/dri:/dev/dri"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: all
+      LIBVA_DRIVER_NAME: d3d12
+      LIBVA_DRIVERS_PATH: /usr/lib/x86_64-linux-gnu/dri
+      GALLIUM_DRIVER: d3d12
+      NEKO_CAPTURE_VIDEO_PIPELINE: |
+        ximagesrc display-name={display} show-pointer=true use-damage=false
+          ! video/x-raw,framerate=25/1
+          ! cudaupload ! cudaconvert ! queue
+          ! video/x-raw(memory:CUDAMemory),format=NV12
+          ! nvautogpuh264enc name=encoder preset=2 gop-size=25 spatial-aq=true temporal-aq=true bitrate=4096 vbv-buffer-size=4096 rc-mode=6
+          ! h264parse config-interval=-1
+          ! video/x-h264,stream-format=byte-stream
+          ! appsink name=appsink
+      NEKO_CAPTURE_VIDEO_CODEC: h264
+      NEKO_DESKTOP_SCREEN: 1920x1080@30
+      NEKO_MEMBER_MULTIUSER_USER_PASSWORD: neko
+      NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD: admin
+      NEKO_WEBRTC_EPR: 52000-52100
+      NEKO_WEBRTC_ICELITE: "1"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

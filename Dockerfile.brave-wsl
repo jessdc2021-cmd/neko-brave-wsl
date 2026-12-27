@@ -1,0 +1,21 @@
+# WSL2/D3D12 VA-API adaptation layered over Neko's maintained NVIDIA Brave image.
+# Host-provided WSL D3D12 libraries are bind-mounted by docker-compose.wsl.yaml;
+# they cannot be installed from Ubuntu apt repositories into this image.
+FROM ghcr.io/m1k1o/neko/nvidia-brave:latest
+
+USER root
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        libva2 vainfo mesa-va-drivers mesa-vulkan-drivers; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+
+# Mesa D3D12/VA-API selection. WSL's libd3d12{,core}.so and libdxcore.so
+# are supplied by the host and mounted into /usr/lib/wsl/lib at runtime.
+ENV LIBVA_DRIVER_NAME=d3d12 \
+    LIBVA_DRIVERS_PATH=/usr/lib/x86_64-linux-gnu/dri \
+    GALLIUM_DRIVER=d3d12 \
+    LD_LIBRARY_PATH=/usr/lib/wsl/lib:/usr/lib/x86_64-linux-gnu:/usr/lib/i386-linux-gnu:/usr/local/cuda/lib:/usr/local/cuda/lib64
+
+COPY apps/brave/supervisord.wsl.conf /etc/neko/supervisord/brave.conf
