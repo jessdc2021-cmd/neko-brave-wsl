@@ -1,0 +1,21 @@
+{
+   "checksum": "",
+   "roots": {
+      "bookmark_bar": {
+         "children": [
+            { "date_added": "13300000000000000", "id": "1", "name": "fstream", "type": "url", "url": "https://fstream.net/" },
+            { "date_added": "13300000000000001", "id": "2", "name": "anime-sama", "type": "url", "url": "https://anime-sama.pw/" },
+            { "date_added": "13300000000000002", "id": "3", "name": "YouTube", "type": "url", "url": "https://www.youtube.com/" },
+            { "date_added": "13300000000000003", "id": "4", "name": "Spin the Wheel", "type": "url", "url": "https://spinthewheel.io/fr/wheels/POpRQqr6hleEdsLs3x0P" }
+         ],
+         "date_added": "13300000000000000",
+         "date_modified": "13300000000000003",
+         "id": "0",
+         "name": "Barre de favoris",
+         "type": "folder"
+      },
+      "other": { "children": [], "date_added": "13300000000000000", "id": "5", "name": "Autres favoris", "type": "folder" },
+      "synced": { "children": [], "date_added": "13300000000000000", "id": "6", "name": "Favoris mobiles", "type": "folder" }
+   },
+   "version": 1
+}

@@ -1,0 +1,64 @@
+{
+  "checksum": "",
+  "roots": {
+    "bookmark_bar": {
+      "children": [
+        {
+          "date_added": "1798382784057313",
+          "date_last_used": "0",
+          "guid": "neko-bookmark-0001",
+          "id": "1",
+          "name": "fstream",
+          "type": "url",
+          "url": "https://fstream.net/"
+        },
+        {
+          "date_added": "1798382784057313",
+          "date_last_used": "0",
+          "guid": "neko-bookmark-0002",
+          "id": "2",
+          "name": "anime-sama",
+          "type": "url",
+          "url": "https://anime-sama.pw/"
+        },
+        {
+          "date_added": "1798382784057313",
+          "date_last_used": "0",
+          "guid": "neko-bookmark-0003",
+          "id": "3",
+          "name": "YouTube",
+          "type": "url",
+          "url": "https://www.youtube.com/"
+        },
+        {
+          "date_added": "1798382784057313",
+          "date_last_used": "0",
+          "guid": "neko-bookmark-0004",
+          "id": "4",
+          "name": "Spin the Wheel",
+          "type": "url",
+          "url": "https://spinthewheel.io/fr/wheels/POpRQqr6hleEdsLs3x0P"
+        }
+      ],
+      "date_added": "1798382784057313",
+      "date_modified": "1798382784057313",
+      "name": "Bookmarks bar",
+      "type": "folder"
+    },
+    "other": {
+      "children": [],
+      "date_added": "1798382784057313",
+      "date_modified": "0",
+      "name": "Other bookmarks",
+      "type": "folder"
+    },
+    "synced": {
+      "children": [],
+      "date_added": "1798382784057313",
+      "date_modified": "0",
+      "name": "Mobile bookmarks",
+      "type": "folder"
+    }
+  },
+  "version": 1
+}

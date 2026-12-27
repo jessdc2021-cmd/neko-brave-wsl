@@ -1,0 +1,169 @@
+services:
+  neko:
+    image: ghcr.io/m1k1o/neko/nvidia-brave:3.2.0
+    container_name: neko
+    restart: unless-stopped
+    shm_size: "2gb"
+    gpus: all
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        rm -f /home/neko/.config/brave/SingletonLock /home/neko/.config/brave/SingletonCookie /home/neko/.config/brave/SingletonSocket
+        bundle=$$(find /var/www/assets -maxdepth 1 -type f -name 'index-*.js' -print -quit)
+        if [ -z "$$bundle" ]; then
+          echo "Neko UI bundle not found" >&2
+          exit 1
+        fi
+        asset=$${bundle##*/}
+        if ! grep -Fq "$$asset?no-github=1" /var/www/index.html; then
+          sed -i "s|$$asset|$$asset?no-github=1|" /var/www/index.html
+        fi
+        if ! grep -Fq 'id="neko-clean-ui"' /var/www/index.html; then
+          sed -i 's|</head>|<style id="neko-clean-ui">aside,[role="complementary"],[data-tab="chat"],[aria-label="Mute"],[aria-label="Volume"],[aria-label="Microphone"],[data-testid="microphone"],[data-testid="emotes-open"],[aria-label="Emotes"],[aria-label="Emoji"]{display:none!important}</style><script id="neko-clean-ui-script">(()=>{const clean=()=>{document.querySelectorAll("aside,[role=complementary],[aria-label=Mute],[aria-label=Volume],[aria-label=Microphone],[aria-label=Emotes],[aria-label=Emoji],[data-testid=emotes-open],[data-tab=chat]").forEach(e=>e.remove())};clean();new MutationObserver(clean).observe(document.documentElement,{childList:true,subtree:true})})();</script></head>|' /var/www/index.html
+        fi
+        if ! grep -q 'neko-lock.js' /var/www/index.html; then
+          sed -i 's#</head>#<script src="neko-lock.js"></script></head>#' /var/www/index.html
+        fi
+
+        cat > /var/www/neko-lock.js <<'NEKOLOCK'
+        (function () {
+          "use strict";
+
+          function blockedAnchor(anchor) {
+            if (!anchor || anchor.tagName !== "A") return false;
+            if (anchor.getAttribute("data-neko-lock") === "1" ||
+                anchor.getAttribute("title") === "Github repository" ||
+                anchor.querySelector('img[alt="n.eko"]')) return true;
+
+            var href = anchor.getAttribute("href");
+            if (!href) return false;
+            try {
+              var host = new URL(href, document.baseURI).hostname.toLowerCase();
+              return host === "github.com" || host.endsWith(".github.com");
+            } catch (_) {
+              return false;
+            }
+          }
+
+          function lock(anchor) {
+            if (blockedAnchor(anchor)) {
+              if (anchor.getAttribute("data-neko-lock") !== "1") {
+                anchor.setAttribute("data-neko-lock", "1");
+              }
+              if (anchor.hasAttribute("href")) anchor.removeAttribute("href");
+            }
+          }
+
+          function scan(root) {
+            if (!root) return;
+            if (root.nodeType === 1) {
+              if (root.tagName === "A") lock(root);
+              else {
+                var ancestor = root.closest && root.closest("a");
+                if (ancestor) lock(ancestor);
+              }
+            }
+            if (root.querySelectorAll) {
+              root.querySelectorAll("a").forEach(lock);
+            }
+          }
+
+          function anchorFrom(target) {
+            var element = target && target.nodeType === 1 ? target : target && target.parentElement;
+            return element && element.closest ? element.closest("a") : null;
+          }
+
+          function blockEvent(event) {
+            if (event.type === "mousedown" && event.button !== 1) return;
+            if (event.type === "keydown" &&
+                event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+            var anchor = anchorFrom(event.target);
+            if (!blockedAnchor(anchor)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+
+          ["click", "auxclick", "mousedown", "keydown"].forEach(function (type) {
+            document.addEventListener(type, blockEvent, true);
+          });
+
+          scan(document);
+          new MutationObserver(function (records) {
+            records.forEach(function (record) {
+              if (record.type === "attributes") {
+                var anchor = record.target.tagName === "A" ? record.target : anchorFrom(record.target);
+                if (anchor) lock(anchor);
+              } else {
+                record.addedNodes.forEach(scan);
+              }
+            });
+          }).observe(document.documentElement, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ["href", "title", "alt"]
+          });
+        }());
+        NEKOLOCK
+
+        mkdir -p /home/neko/.config/brave/Default
+        cat > /home/neko/.config/brave/Default/Bookmarks <<'BOOKMARKS'
+        {
+          "checksum": "",
+          "roots": {
+            "bookmark_bar": {
+              "children": [
+                {"date_added": "13300000000000000", "id": "1", "name": "fstream", "type": "url", "url": "https://fstream.net/"},
+                {"date_added": "13300000000000001", "id": "2", "name": "anime-sama", "type": "url", "url": "https://anime-sama.pw/"},
+                {"date_added": "13300000000000002", "id": "3", "name": "YouTube", "type": "url", "url": "https://www.youtube.com/"},
+                {"date_added": "13300000000000003", "id": "4", "name": "Spin the Wheel", "type": "url", "url": "https://spinthewheel.io/fr/wheels/POpRQqr6hleEdsLs3x0P"}
+              ],
+              "date_added": "13300000000000000",
+              "date_modified": "13300000000000003",
+              "id": "0",
+              "name": "Barre de favoris",
+              "type": "folder"
+            },
+            "other": {"children": [], "date_added": "13300000000000000", "id": "5", "name": "Autres favoris", "type": "folder"},
+            "synced": {"children": [], "date_added": "13300000000000000", "id": "6", "name": "Favoris mobiles", "type": "folder"}
+          },
+          "version": 1
+        }
+        BOOKMARKS
+        rm -f /home/neko/.config/brave/Default/Bookmarks.bak
+        chown neko:neko /home/neko/.config/brave/Default /home/neko/.config/brave/Default/Bookmarks
+        sed -i 's/--use-angle=vulkan/--use-angle=gl/; s/--enable-features=Vulkan,/--enable-features=/' /etc/neko/supervisord/*.conf
+        exec /opt/nvidia/nvidia_entrypoint.sh /usr/bin/supervisord -c /etc/neko/supervisord.conf
+    ports:
+      - "8080:8080"
+      - "40000-40010:40000-40010/udp"
+    volumes:
+      - neko-brave-profile:/home/neko/.config/brave
+      - /usr/lib/wsl:/usr/lib/wsl:ro
+      - ./brave-policies.json:/etc/brave/policies/managed/policies.json:ro
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: "all"
+      NEKO_DESKTOP_SCREEN: "1920x1080@30"
+      NEKO_CAPTURE_VIDEO_CODEC: "h264"
+      NEKO_CAPTURE_VIDEO_IDS: "main"
+      NEKO_CAPTURE_VIDEO_PIPELINES: >-
+        {"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,framerate=30/1 ! queue max-size-buffers=2 leaky=downstream ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc name=encoder preset=1 tune=low-latency gop-size=60 spatial-aq=true temporal-aq=false bitrate=12000 vbv-buffer-size=1200 rate-control=cbr zero-reorder-delay=true ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}
+      NEKO_CAPTURE_AUDIO_CODEC: "opus"
+      NEKO_WEBRTC_EPR: "40000-40010"
+      NEKO_WEBRTC_ICELITE: "true"
+      NEKO_WEBRTC_NAT1TO1: "100.79.23.4"
+      NEKO_SESSION_IMPLICIT_HOSTING: "true"
+      NEKO_MEMBER_PROVIDER: "noauth"
+      NEKO_PLUGINS_ENABLED: "false"
+      NEKO_BROWSER_ARGS: "--lang=fr --restore-last-session --disable-session-crashed-bubble --disable-features=Translate"
+      LANG: "fr_FR.UTF-8"
+      LANGUAGE: "fr_FR:fr"
+      LD_LIBRARY_PATH: "/usr/lib/wsl/lib"
+      GALLIUM_DRIVER: "d3d12"
+      MESA_D3D12_DEFAULT_ADAPTER_NAME: "NVIDIA"
+      LIBVA_DRIVER_NAME: "d3d12"
+
+volumes:
+  neko-brave-profile:
+    name: neko-brave-profile
