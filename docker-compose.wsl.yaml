@@ -173,7 +173,7 @@ services:
       # Update the startup xrandr --mode and bitrate for either alternative, too.
       NEKO_CAPTURE_VIDEO_CODEC: "h264"
       NEKO_CAPTURE_VIDEO_IDS: "main"
-      NEKO_CAPTURE_VIDEO_PIPELINES: '{"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,width=1920,height=1080,framerate=60/1 ! queue max-size-buffers=8 leaky=downstream ! videoconvert ! video/x-raw,format=NV12 ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc preset=p5 bitrate=25000 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}'
+      NEKO_CAPTURE_VIDEO_PIPELINES: '{"main":"ximagesrc display-name={display} show-pointer=false use-damage=true ! video/x-raw,width=1920,height=1080,framerate=60/1 ! queue max-size-buffers=8 leaky=downstream ! videoconvert ! video/x-raw,format=NV12 ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc preset=p5 bitrate=25000 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}'
       NEKO_CAPTURE_AUDIO_CODEC: "opus"
       NEKO_WEBRTC_EPR: "40000-40010"
       NEKO_WEBRTC_ICELITE: "true"
