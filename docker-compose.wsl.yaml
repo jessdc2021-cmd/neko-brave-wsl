@@ -133,7 +133,7 @@ services:
         BOOKMARKS
         rm -f /home/neko/.config/brave/Default/Bookmarks.bak
         chown neko:neko /home/neko/.config/brave/Default /home/neko/.config/brave/Default/Bookmarks
-        sed -i 's/--use-angle=vulkan/--use-angle=gl/; s/--enable-features=Vulkan,/--enable-features=/' /etc/neko/supervisord/*.conf
+        sed -i 's/--use-angle=gl/--use-angle=vulkan/; s/--enable-features=UseSkiaRenderer,/--enable-features=UseSkiaRenderer,Vulkan,/' /etc/neko/supervisord/*.conf
         exec /opt/nvidia/nvidia_entrypoint.sh /usr/bin/supervisord -c /etc/neko/supervisord.conf
     ports:
       - "8080:8080"
@@ -143,12 +143,14 @@ services:
       - /usr/lib/wsl:/usr/lib/wsl:ro
       - ./brave-policies.json:/etc/brave/policies/managed/policies.json:ro
     environment:
+      NVIDIA_VISIBLE_DEVICES: "all"
       NVIDIA_DRIVER_CAPABILITIES: "all"
-      NEKO_DESKTOP_SCREEN: "1920x1080@30"
+      LIBVA_DRIVER_NAME: "nvidia"
+      NEKO_DESKTOP_SCREEN: "1920x1080@60"
       NEKO_CAPTURE_VIDEO_CODEC: "h264"
       NEKO_CAPTURE_VIDEO_IDS: "main"
       NEKO_CAPTURE_VIDEO_PIPELINES: >-
-        {"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,framerate=30/1 ! queue max-size-buffers=2 leaky=downstream ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc name=encoder preset=1 tune=low-latency gop-size=60 spatial-aq=true temporal-aq=false bitrate=12000 vbv-buffer-size=1200 rate-control=cbr zero-reorder-delay=true ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}
+        {"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,framerate=60/1 ! queue max-size-buffers=4 leaky=downstream ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc name=encoder preset=2 gop-size=60 spatial-aq=true temporal-aq=true bitrate=20000 vbv-buffer-size=2000 rate-control=vbr zero-reorder-delay=true b-frames=0 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}
       NEKO_CAPTURE_AUDIO_CODEC: "opus"
       NEKO_WEBRTC_EPR: "40000-40010"
       NEKO_WEBRTC_ICELITE: "true"
@@ -156,13 +158,9 @@ services:
       NEKO_SESSION_IMPLICIT_HOSTING: "true"
       NEKO_MEMBER_PROVIDER: "noauth"
       NEKO_PLUGINS_ENABLED: "false"
-      NEKO_BROWSER_ARGS: "--lang=fr --restore-last-session --disable-session-crashed-bubble --disable-features=Translate"
       LANG: "fr_FR.UTF-8"
       LANGUAGE: "fr_FR:fr"
       LD_LIBRARY_PATH: "/usr/lib/wsl/lib"
-      GALLIUM_DRIVER: "d3d12"
-      MESA_D3D12_DEFAULT_ADAPTER_NAME: "NVIDIA"
-      LIBVA_DRIVER_NAME: "d3d12"
 
 volumes:
   neko-brave-profile:
