@@ -1,0 +1,31 @@
+diff --git a/Dockerfile.brave-wsl-nvidia b/Dockerfile.brave-wsl-nvidia
+new file mode 100644
+--- /dev/null
++++ b/Dockerfile.brave-wsl-nvidia
+@@ -0,0 +1,26 @@
++# WSL2 NVIDIA variant; deliberately does not select Mesa D3D12.
++# Driver libraries are supplied by the WSL host and mounted by Compose.
++FROM ghcr.io/m1k1o/neko/nvidia-brave:latest
++
++USER root
++RUN set -eux; \
++    apt-get update; \
++    apt-get install -y --no-install-recommends libva2 vainfo ffmpeg; \
++    apt-get clean; \
++    rm -rf /var/lib/apt/lists/* /var/cache/apt/*
++
++# libcuda/libnvcuvid are host driver libraries, not Ubuntu packages.
++ENV NVIDIA_VISIBLE_DEVICES=all \
++    NVIDIA_DRIVER_CAPABILITIES=all \
++    LD_LIBRARY_PATH=/usr/lib/wsl/lib:/usr/local/cuda/lib:/usr/local/cuda/lib64 \
++    LIBVA_DRIVER_NAME=nvidia \
++    LIBVA_DRIVERS_PATH=/usr/lib/x86_64-linux-gnu/dri
++
++COPY apps/brave/supervisord.wsl.conf /etc/neko/supervisord/brave.conf
++
++# Convert the existing WSL-specific supervisor config from d3d12 to NVIDIA.
++RUN sed -i \
++      -e 's/LIBVA_DRIVER_NAME="d3d12"/LIBVA_DRIVER_NAME="nvidia"/' \
++      -e 's/,GALLIUM_DRIVER="d3d12"//' \
++      -e 's/--enable-features=/--enable-features=VaapiOnNvidiaGPUs,VaapiIgnoreDriverChecks,/' \
++      /etc/neko/supervisord/brave.conf
