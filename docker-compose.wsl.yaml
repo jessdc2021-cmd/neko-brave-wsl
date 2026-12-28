@@ -136,7 +136,6 @@ services:
         BOOKMARKS
         rm -f /home/neko/.config/brave/Default/Bookmarks.bak
         chown neko:neko /home/neko/.config/brave/Default /home/neko/.config/brave/Default/Bookmarks
-        sed -i 's/--use-angle=gl/--use-angle=vulkan/; s/--enable-features=UseSkiaRenderer,/--enable-features=UseSkiaRenderer,Vulkan,/' /etc/neko/supervisord/*.conf
         if ! command -v xrandr >/dev/null 2>&1; then
           (apt-get update && apt-get install -y x11-xserver-utils) || true
         fi
@@ -159,16 +158,16 @@ services:
     volumes:
       - neko-brave-profile:/home/neko/.config/brave
       - /usr/lib/wsl:/usr/lib/wsl:ro
-      - ./xorg.conf:/etc/X11/xorg.conf:ro
-      - ./xorg.conf:/usr/share/X11/xorg.conf.d/10-neko.conf:ro
-    devices:
-      - /dev/dxg:/dev/dxg
-      - /dev/dri/card0:/dev/dri/card0
-      - /dev/dri/renderD128:/dev/dri/renderD128
     environment:
-      LIBVA_DRIVER_NAME: "d3d12"
+      
+      LD_LIBRARY_PATH: "/usr/lib/wsl/lib:/usr/lib/wsl/drivers/nvmdi.inf_amd64_76ea542a708ef59e"
+      EGL_PLATFORM: "surfaceless"
+      GALLIUM_DRIVER: "d3d12"
+      MESA_D3D12_DEFAULT_ADAPTER_NAME: "NVIDIA"
+      # ... le reste inchangé
       NVIDIA_VISIBLE_DEVICES: "all"
       NVIDIA_DRIVER_CAPABILITIES: "all"
+      LIBVA_DRIVER_NAME: "nvidia"
       NEKO_DESKTOP_SCREEN: "1920x1080@60"
       # Optional higher-resolution profile (keep commented unless all matching settings are changed):
       # For 2560x1440@60, set NEKO_DESKTOP_SCREEN to "2560x1440@60", set capture caps to
@@ -189,7 +188,6 @@ services:
       NEKO_PLUGINS_ENABLED: "false"
       LANG: "fr_FR.UTF-8"
       LANGUAGE: "fr_FR:fr"
-      LD_LIBRARY_PATH: "/usr/lib/wsl/lib"
 
 volumes:
   neko-brave-profile:
