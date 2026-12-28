@@ -73,21 +73,21 @@ services:
           }
 
           function anchorFrom(target) {
-            var element = target && target.nodeType === 1 ? target : target && target.parentElement;
-            return element && element.closest ? element.closest("a") : null;
+            return target && target.nodeType === 1
+              ? (target.closest && target.closest("a"))
+              : (target && target.parentElement && target.parentElement.closest("a"));
           }
 
           function blockEvent(event) {
-            if (event.type === "mousedown" && event.button !== 1) return;
             if (event.type === "keydown" &&
-                event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+                event.key !== "Enter" && event.key !== " ") return;
             var anchor = anchorFrom(event.target);
             if (!blockedAnchor(anchor)) return;
             event.preventDefault();
             event.stopImmediatePropagation();
           }
 
-          ["click", "auxclick", "mousedown", "keydown"].forEach(function (type) {
+          ["click", "auxclick", "contextmenu", "keydown"].forEach(function (type) {
             document.addEventListener(type, blockEvent, true);
           });
 
@@ -95,7 +95,7 @@ services:
           new MutationObserver(function (records) {
             records.forEach(function (record) {
               if (record.type === "attributes") {
-                var anchor = record.target.tagName === "A" ? record.target : anchorFrom(record.target);
+                var anchor = record.target.closest && record.target.closest("a");
                 if (anchor) lock(anchor);
               } else {
                 record.addedNodes.forEach(scan);
@@ -117,10 +117,9 @@ services:
           "roots": {
             "bookmark_bar": {
               "children": [
-                {"date_added": "13300000000000000", "id": "1", "name": "fstream", "type": "url", "url": "https://fstream.net/"},
-                {"date_added": "13300000000000001", "id": "2", "name": "anime-sama", "type": "url", "url": "https://anime-sama.pw/"},
-                {"date_added": "13300000000000002", "id": "3", "name": "YouTube", "type": "url", "url": "https://www.youtube.com/"},
-                {"date_added": "13300000000000003", "id": "4", "name": "Spin the Wheel", "type": "url", "url": "https://spinthewheel.io/fr/wheels/POpRQqr6hleEdsLs3x0P"}
+                {"date_added": "13300000000000001", "id": "1", "name": "Neko", "type": "url", "url": "http://localhost:8080"},
+                {"date_added": "13300000000000002", "id": "2", "name": "Brave", "type": "url", "url": "https://brave.com"},
+                {"date_added": "13300000000000003", "id": "3", "name": "GitHub", "type": "url", "url": "https://github.com"}
               ],
               "date_added": "13300000000000000",
               "date_modified": "13300000000000003",
@@ -136,7 +135,6 @@ services:
         BOOKMARKS
         rm -f /home/neko/.config/brave/Default/Bookmarks.bak
         chown neko:neko /home/neko/.config/brave/Default /home/neko/.config/brave/Default/Bookmarks
-        sed -i 's/--use-angle=gl/--use-angle=vulkan/; s/--enable-features=UseSkiaRenderer,/--enable-features=UseSkiaRenderer,Vulkan,/' /etc/neko/supervisord/*.conf
         if ! command -v xrandr >/dev/null 2>&1; then
           (apt-get update && apt-get install -y x11-xserver-utils) || true
         fi
@@ -159,14 +157,10 @@ services:
     volumes:
       - neko-brave-profile:/home/neko/.config/brave
       - /usr/lib/wsl:/usr/lib/wsl:ro
-    devices:
-      - /dev/dxg:/dev/dxg
-      - /dev/dri/card0:/dev/dri/card0
-      - /dev/dri/renderD128:/dev/dri/renderD128
     environment:
-      LIBVA_DRIVER_NAME: "d3d12"
       NVIDIA_VISIBLE_DEVICES: "all"
       NVIDIA_DRIVER_CAPABILITIES: "all"
+      LIBVA_DRIVER_NAME: "nvidia"
       NEKO_DESKTOP_SCREEN: "1920x1080@60"
       # Optional higher-resolution profile (keep commented unless all matching settings are changed):
       # For 2560x1440@60, set NEKO_DESKTOP_SCREEN to "2560x1440@60", set capture caps to
@@ -177,7 +171,7 @@ services:
       # Update the startup xrandr --mode and bitrate for either alternative, too.
       NEKO_CAPTURE_VIDEO_CODEC: "h264"
       NEKO_CAPTURE_VIDEO_IDS: "main"
-      NEKO_CAPTURE_VIDEO_PIPELINES: '{"main":"ximagesrc display-name={display} show-pointer=false use-damage=true ! video/x-raw,width=1920,height=1080,framerate=60/1 ! queue max-size-buffers=8 leaky=downstream ! videoconvert ! video/x-raw,format=NV12 ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc preset=p5 bitrate=25000 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink"}'
+      NEKO_CAPTURE_VIDEO_PIPELINES: '{"main":"ximagesrc display-name={display} show-pointer=false use-damage=false ! video/x-raw,width=1920,height=1080,framerate=60/1 ! queue max-size-buffers=8 leaky=downstream ! videoconvert ! video/x-raw,format=NV12 ! cudaupload ! cudaconvert ! video/x-raw(memory:CUDAMemory),format=NV12 ! nvautogpuh264enc preset=p5 bitrate=25000 ! h264parse config-interval=-1 ! video/x-h264,stream-format=byte-stream ! appsink name=appsink}'
       NEKO_CAPTURE_AUDIO_CODEC: "opus"
       NEKO_WEBRTC_EPR: "40000-40010"
       NEKO_WEBRTC_ICELITE: "true"
