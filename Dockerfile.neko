@@ -4,3 +4,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends x11-xserver-utils \
     && rm -rf /var/lib/apt/lists/*
 COPY xorg.conf /etc/neko/xorg.conf
+RUN sed -i \
+  -e 's/--use-angle=[a-z]*/--use-angle=d3d11on12/' \
+  -e 's/--enable-features=.*/--enable-features=UseSkiaRenderer,VaapiVideoEncoder,VaapiVideoDecoder,CanvasOopRasterization,AcceleratedVideoEncoder/' \
+  /etc/neko/supervisord/brave.conf \
+ && (grep -q -- '--ignore-gpu-blocklist' /etc/neko/supervisord/brave.conf || \
+    sed -i '/--enable-features/a\  --ignore-gpu-blocklist' /etc/neko/supervisord/brave.conf)
