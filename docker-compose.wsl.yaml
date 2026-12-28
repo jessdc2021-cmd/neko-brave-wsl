@@ -136,7 +136,6 @@ services:
         BOOKMARKS
         rm -f /home/neko/.config/brave/Default/Bookmarks.bak
         chown neko:neko /home/neko/.config/brave/Default /home/neko/.config/brave/Default/Bookmarks
-        sed -i 's/--use-angle=gl/--use-angle=vulkan/; s/--enable-features=UseSkiaRenderer,/--enable-features=UseSkiaRenderer,Vulkan,/' /etc/neko/supervisord/*.conf
         if ! command -v xrandr >/dev/null 2>&1; then
           (apt-get update && apt-get install -y x11-xserver-utils) || true
         fi
