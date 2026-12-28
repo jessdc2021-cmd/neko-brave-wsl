@@ -1,0 +1,1 @@
+grep -iE "vaapi|nvdec|cuda|gpu|video decode|angle|error|failed" /tmp/brave-gpu-nvidia-test.log | tail -100
